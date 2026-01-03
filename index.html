@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Canvas Gallery - 87 Visualizations</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: white;
+            border-bottom: 2px solid #ddd;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: #666;
+        }
+
+
+        .search-container {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        #searchInput {
+            width: 100%;
+            max-width: 400px;
+            padding: 10px 15px;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        #searchInput:focus {
+            border-color: #666;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px 0;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .card:hover {
+            border-color: #999;
+        }
+
+        .card-preview {
+            width: 100%;
+            height: 150px;
+            background: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #666;
+            font-weight: bold;
+        }
+
+        .card-content {
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .card-description {
+            color: #666;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .card-link {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #333;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            z-index: 10;
+        }
+
+        .no-results {
+            text-align: center;
+            color: #666;
+            font-size: 1.2rem;
+            padding: 40px 20px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .category-filter {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            border-color: #999;
+        }
+
+        .filter-btn.active {
+            background: #333;
+            color: white;
+            border-color: #333;
+        }
+
+        footer {
+            text-align: center;
+            color: #666;
+            margin-top: 40px;
+            padding: 20px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .gallery {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Canvas Visualizations Gallery</h1>
+            <p class="subtitle">87 HTML5 Canvas Animations</p>
+        </header>
+
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Search by number or title...">
+        </div>
+
+        <div class="category-filter">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="featured">Featured</button>
+            <button class="filter-btn" data-filter="simple">Simple</button>
+            <button class="filter-btn" data-filter="complex">Complex</button>
+            <button class="filter-btn" data-filter="interactive">Interactive</button>
+        </div>
+
+        <div class="gallery" id="gallery"></div>
+
+        <div class="no-results" id="noResults" style="display: none;">
+            No visualizations found. Try a different search term.
+        </div>
+
+        <footer>
+            <p>87 HTML5 Canvas Visualizations</p>
+        </footer>
+    </div>
+
+    <script>
+        // Define visualization metadata
+        const visualizations = [
+            { id: 1, title: "Cosmic Particle Symphony", category: "featured", description: "Interactive particle system with energy waves and dynamic mouse effects" },
+            { id: 2, title: "Particle Control Center", category: "interactive", description: "Advanced controls for particles, speed, gravity, and explosion effects" },
+            { id: 3, title: "Flow Field Visualization", category: "complex", description: "Beautiful particle trails following noise-based flow fields" },
+            { id: 4, title: "Interactive Particle System", category: "interactive", description: "Mouse-reactive particles with connection networks" },
+            { id: 5, title: "Gradient Particle System", category: "simple", description: "Colorful HSL gradient particles with motion trails" },
+        ];
+
+        // Generate metadata for all 87 files
+        for (let i = 6; i <= 87; i++) {
+            const categories = ['complex', 'interactive', 'simple'];
+            const category = categories[Math.floor(Math.random() * categories.length)];
+            const isFeatured = [10, 20, 30, 40, 50, 60, 70, 80].includes(i);
+            
+            visualizations.push({
+                id: i,
+                title: `Visualization ${i}`,
+                category: isFeatured ? 'featured' : category,
+                description: isFeatured 
+                    ? "Featured interactive canvas visualization with unique effects"
+                    : `Canvas-based particle animation with dynamic interactions`
+            });
+        }
+
+        // Render gallery
+        function renderGallery(filter = 'all', searchTerm = '') {
+            const gallery = document.getElementById('gallery');
+            const noResults = document.getElementById('noResults');
+            gallery.innerHTML = '';
+
+            let filtered = visualizations;
+
+            // Apply category filter
+            if (filter !== 'all') {
+                filtered = filtered.filter(viz => viz.category === filter);
+            }
+
+            // Apply search filter
+            if (searchTerm) {
+                filtered = filtered.filter(viz => 
+                    viz.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    viz.id.toString().includes(searchTerm)
+                );
+            }
+
+            // Show/hide no results message
+            if (filtered.length === 0) {
+                gallery.style.display = 'none';
+                noResults.style.display = 'block';
+                return;
+            } else {
+                gallery.style.display = 'grid';
+                noResults.style.display = 'none';
+            }
+
+            // Create cards
+            filtered.forEach(viz => {
+                const card = document.createElement('div');
+                card.className = `card ${viz.category === 'featured' ? 'featured' : ''}`;
+                card.innerHTML = `
+                    <a href="${viz.id}.html" class="card-link" target="_blank">
+                        ${viz.category === 'featured' ? '<span class="badge">Featured</span>' : ''}
+                        <div class="card-preview">
+                            Preview
+                        </div>
+                        <div class="card-content">
+                            <div class="card-title">${viz.title}</div>
+                            <div class="card-description">${viz.description}</div>
+                        </div>
+                    </a>
+                `;
+                gallery.appendChild(card);
+            });
+        }
+
+        // Initial render
+        renderGallery();
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const currentFilter = document.querySelector('.filter-btn.active').dataset.filter;
+            renderGallery(currentFilter, e.target.value);
+        });
+
+        // Filter functionality
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                const searchTerm = document.getElementById('searchInput').value;
+                renderGallery(e.target.dataset.filter, searchTerm);
+            });
+        });
+
+        // Add keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === '/' || (e.ctrlKey && e.key === 'f')) {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+        });
+    </script>
+</body>
+</html>

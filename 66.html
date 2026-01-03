@@ -1,0 +1,49 @@
+<canvas
+    id="myCanvas"
+    width="800"
+    height="600"
+    style="border: 1px solid #000000"
+>
+</canvas>
+<script>
+    var canvas = document.getElementById('myCanvas');
+    var ctx = canvas.getContext('2d');
+    var width = canvas.width;
+    var height = canvas.height;
+    var particles = [];
+
+    function Particle(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 2;
+        this.vy = (Math.random() - 0.5) * 2;
+        this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        this.radius = Math.random() * 5 + 2;
+    }
+
+    function updateParticles() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < particles.length; i++) {
+            particles[i].x += particles[i].vx;
+            particles[i].y += particles[i].vy;
+            if (particles[i].x < 0 || particles[i].x > width) particles.vx *= -1;
+            if (particles[i].y < 0 || particles[i].y > height) particles.vy *= -1;
+            ctx.beginPath();
+            ctx.arc(particles[i].x, particles[i].y, particles.radius, 0, Math.PI * 2, false);
+            ctx.fillStyle = particles[i].color;
+            ctx.fill();
+        }
+
+        function loop() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(particle => updateParticles(particle));
+            requestAnimationFrame(loop);
+        }
+
+        for (let i = 0; i < 50; i++) {
+            particles.push(new Particle());
+        }
+
+        loop();
+</script>
+<canvas id="canvas" width="800" height="600"></canvas>

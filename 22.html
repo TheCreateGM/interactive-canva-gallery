@@ -1,0 +1,63 @@
+<canvas id="canvas" width="800" height="600"></canvas>
+<script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Set up the canvas
+    canvas.width = 800;
+    canvas.height = 600;
+
+    // Create a function to draw a particle
+    function drawParticle(x, y, radius, color) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    // Create an array to store the particles
+    const particles = [];
+
+    // Create a function to generate a random number between min and max
+    function getRandom(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // Create a function to animate the particles
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Generate new particles
+        if (Math.random() < 0.05) {
+            const x = getRandom(0, canvas.width);
+            const y = getRandom(0, canvas.height);
+            const radius = getRandom(1, 5);
+            const color = `hsl(${getRandom(0, 360)}, 50%, 50%)`;
+            particles.push({ x, y, radius, color });
+        }
+
+        // Update and draw existing particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const particle = particles[i];
+            particle.x += getRandom(-2, 2);
+            particle.y += getRandom(-2, 2);
+            particle.radius -= 0.1;
+
+            if (particle.radius > 0) {
+                drawParticle(
+                    particle.x,
+                    particle.y,
+                    particle.radius,
+                    particle.color,
+                );
+            } else {
+                particles.splice(i, 1);
+            }
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    // Start the animation
+    animate();
+</script>

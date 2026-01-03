@@ -1,0 +1,66 @@
+<canvas
+    id="animationCanvas"
+    width="800"
+    height="600"
+    style="border: 1px solid #000000"
+></canvas>
+<script>
+    const canvas = document.getElementById("animationCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let particles = [];
+    const particleCount = 100;
+    const colors = ["#FF5733", "#33FF57", "#3357FF", "#F3FF33", "#FF33D0"];
+
+    class Particle {
+        constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.size = Math.random() * 15 + 1;
+            this.speedX = Math.random() * 3 - 1.5;
+            this.speedY = Math.random() * 3 - 1.5;
+            this.color = colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+
+            if (this.x + this.size > canvas.width || this.x - this.size < 0) {
+                this.speedX = -this.speedX;
+            }
+            if (this.y + this.size > canvas.height || this.y - this.size < 0) {
+                this.speedY = -this.speedY;
+            }
+        }
+
+        draw() {
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+
+    function init() {
+        for (let i = 0; i < particleCount; i++) {
+            const x = Math.random() * canvas.width;
+            const y = Math.random() * canvas.height;
+            particles.push(new Particle(x, y));
+        }
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach((particle) => {
+            particle.update();
+            particle.draw();
+        });
+    }
+
+    init();
+    animate();
+</script>

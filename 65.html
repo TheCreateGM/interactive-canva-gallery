@@ -1,0 +1,88 @@
+<canvas id="visualization" width="800" height="600"></canvas>
+<script>
+    const canvas = document.getElementById("visualization");
+    const ctx = canvas.getContext("2d");
+
+    // Set canvas size to full window
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Particle system
+    const particles = [];
+    const particleCount = 200;
+    const colors = ["#ff3366", "#66ff33", "#3366ff", "#ff33ff", "#33ffff"];
+
+    // Create particles
+    for (let i = 0; i < particleCount; i++) {
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: Math.random() * 5 + 2,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            speedX: Math.random() * 3 - 1.5,
+            speedY: Math.random() * 3 - 1.5,
+            angle: 0,
+            angleSpeed: Math.random() * 0.1 - 0.05,
+        });
+    }
+
+    // Animation loop
+    function animate() {
+        ctx.fillStyle = "rgba(10, 10, 20, 0.1)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Update and draw particles
+        particles.forEach((p) => {
+            // Update position
+            p.x += p.speedX;
+            p.y += p.speedY;
+            p.angle += p.angleSpeed;
+
+            // Bounce off edges
+            if (p.x < 0 || p.x > canvas.width) p.speedX *= -1;
+            if (p.y < 0 || p.y > canvas.height) p.speedY *= -1;
+
+            // Draw particle
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = 0.8;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+
+            // Add glow effect
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 15;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+            ctx.restore();
+
+            // Connect nearby particles
+            particles.forEach((p2) => {
+                const dx = p.x - p2.x;
+                const dy = p.y - p2.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < 150) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = p.color;
+                    ctx.globalAlpha = 1 - distance / 150;
+                    ctx.lineWidth = 0.5;
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                }
+            });
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    // Handle window resize
+    window.addEventListener("resize", () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    });
+
+    // Start animation
+    animate();
+</script>

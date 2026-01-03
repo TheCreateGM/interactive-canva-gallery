@@ -1,0 +1,174 @@
+<canvas
+    id="myCanvas"
+    width="800"
+    height="600"
+    style="border: 1px solid #000; background-color: black"
+></canvas>
+
+<script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const outerRadius = 150;
+    const innerRadius = 50;
+    const numPoints = 6;
+    const rotationSpeed = 0.005;
+    const innerCircleSpeed = 0.01;
+    const particleSpeed = 2;
+    const particleLifespan = 120; // frames
+
+    let time = 0;
+    let innerCircleAngle = 0;
+
+    const colors = [
+        "#FF0000",
+        "#FF7F00",
+        "#FFFF00",
+        "#00FF00",
+        "#0000FF",
+        "#4B0082",
+        "#9400D3",
+    ];
+
+    const particles = [];
+
+    function drawStar(centerX, centerY, radius, numPoints, angleOffset = 0) {
+        ctx.beginPath();
+        ctx.moveTo(
+            centerX +
+                radius * Math.cos((2 * Math.PI * i) / numPoints + angleOffset),
+            centerY +
+                radius * Math.sin((2 * Math.PI * i) / numPoints + angleOffset),
+        );
+
+        for (let i = 0; i < numPoints; i++) {
+            const outerPointX =
+                centerX +
+                radius * Math.cos((2 * Math.PI * i) / numPoints + angleOffset);
+            const outerPointY =
+                centerY +
+                radius * Math.sin((2 * Math.PI * i) / numPoints + angleOffset);
+
+            const innerPointX =
+                centerX +
+                radius *
+                    Math.cos(
+                        (2 * Math.PI * i) / numPoints +
+                            angleOffset +
+                            Math.PI / numPoints,
+                    );
+            const innerPointY =
+                centerY +
+                radius *
+                    Math.sin(
+                        (2 * Math.PI * i) / numPoints +
+                            angleOffset +
+                            Math.PI / numPoints,
+                    );
+
+            ctx.lineTo(outerPointX, outerPointY);
+            ctx.lineTo(innerPointX, innerPointY);
+        }
+        ctx.closePath();
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Background gradient
+        const gradient = ctx.createLinearGradient(
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+        );
+        gradient.addColorStop(0, "#1a1a2e");
+        gradient.addColorStop(1, "#16213e");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Outer rotating star
+        const outerStarAngle = time * rotationSpeed;
+        const outerStarColor = colors[Math.floor(time * 0.1) % colors.length];
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(outerStarAngle);
+        ctx.fillStyle = outerStarColor;
+        ctx.globalAlpha = 0.8;
+        drawStar(0, 0, outerRadius, numPoints, Math.PI / numPoints); // Offset for sharp points
+        ctx.fill();
+        ctx.restore();
+
+        // Inner rotating circle
+        innerCircleAngle += innerCircleSpeed;
+        const innerCircleColor =
+            colors[Math.floor((time + 100) * 0.1) % colors.length];
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(innerCircleAngle);
+        ctx.fillStyle = innerCircleColor;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.arc(0, 0, innerRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Particles originating from the inner circle's edge
+        if (Math.random() < 0.3) {
+            // Spawn particles periodically
+            const angle = Math.random() * Math.PI * 2;
+            const speedMagnitude = Math.random() * particleSpeed + 0.5;
+            const velocityX = Math.cos(angle) * speedMagnitude;
+            const velocityY = Math.sin(angle) * speedMagnitude;
+            particles.push({
+                x:
+                    centerX +
+                    innerRadius * Math.cos(innerCircleAngle) +
+                    velocityX * 2, // Start slightly out
+                y:
+                    centerY +
+                    innerRadius * Math.sin(innerCircleAngle) +
+                    velocityY * 2, // Start slightly out
+                vx: velocityX,
+                vy: velocityY,
+                life: particleLifespan,
+                color: colors[Math.floor(time * 0.2) % colors.length],
+            });
+        }
+
+        // Update and draw particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life--;
+
+            // Gradually fade out and shrink
+            const alpha = p.life / particleLifespan;
+            const size = alpha * 5; // Shrink from 5px
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(time * 0.01 + i * 0.1); // Slight rotation per particle
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = alpha * 0.7; // Fade out
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(0, 0, size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (p.life <= 0) {
+                particles.splice(i, 1);
+            }
+        }
+
+        time++;
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+</script>

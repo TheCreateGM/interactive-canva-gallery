@@ -1,0 +1,58 @@
+<script>
+    const canvas = document.createElement("canvas");
+    canvas.width = 600;
+    canvas.height = 400;
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext("2d");
+
+    let particles = [];
+    const numParticles = 200;
+    const colors = ["#FF5733", "#3498DB", "#2ECC71", "#F1C40F", "#9B59B6"];
+
+    function createParticle() {
+        return {
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            vx: (Math.random() - 0.5) * 5,
+            vy: (Math.random() - 0.5) * 5,
+            size: Math.random() * 5 + 2,
+            color: colors[Math.floor(Math.random() * colors.length)],
+        };
+    }
+
+    for (let i = 0; i < numParticles; i++) {
+        particles.push(createParticle());
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < particles.length; i++) {
+            particles[i].x += particles[i].vx;
+            particles[i].y += particles[i].vy;
+
+            // Bounce off walls
+            if (particles[i].x < 0 || particles[i].x > canvas.width) {
+                particles[i].vx = -particles[i].vx;
+            }
+            if (particles[i].y < 0 || particles[i].y > canvas.height) {
+                particles[i].vy = -particles[i].vy;
+            }
+
+            ctx.beginPath();
+            ctx.arc(
+                particles[i].x,
+                particles[i].y,
+                particles[i].size,
+                0,
+                Math.PI * 2,
+            );
+            ctx.fillStyle = particles[i].color;
+            ctx.fill();
+        }
+    }
+
+    animate();
+</script>

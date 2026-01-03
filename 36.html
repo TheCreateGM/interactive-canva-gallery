@@ -1,0 +1,44 @@
+<canvas id="myCanvas" width="800" height="600"></canvas>
+<script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw a colorful gradient background
+        const gradient = ctx.createRadialGradient(400, 300, 50, 400, 300, 500);
+        gradient.addColorStop(0, "rgba(255, 0, 0, 1)");
+        gradient.addColorStop(0.5, "rgba(0, 255, 0, 1)");
+        gradient.addColorStop(1, "rgba(0, 0, 255, 1)");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw a moving circle
+        ctx.beginPath();
+        ctx.arc(400, 300, 50, 0, 2 * Math.PI, false);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.5)";
+        ctx.stroke();
+
+        // Update the circle's position
+        const x = 400 + 200 * Math.cos(Date.now() / 1000);
+        const y = 300 + 200 * Math.sin(Date.now() / 1000);
+        ctx.beginPath();
+        ctx.arc(x, y, 20, 0, 2 * Math.PI, false);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.5)";
+        ctx.stroke();
+    }
+
+    function animate() {
+        draw();
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+</script>

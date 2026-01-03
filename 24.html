@@ -1,0 +1,68 @@
+<canvas
+    id="canvas"
+    width="800"
+    height="600"
+    style="border: 1px solid #000000"
+></canvas>
+<script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let particles = [];
+    const particleCount = 1000;
+    const particleRadius = 2;
+
+    function Particle(x, y, vx, vy, color) {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.color = color;
+    }
+
+    Particle.prototype.draw = function () {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, particleRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.closePath();
+    };
+
+    Particle.prototype.update = function () {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.x > canvas.width || this.x < 0) {
+            this.vx = -this.vx;
+        }
+        if (this.y > canvas.height || this.y < 0) {
+            this.vy = -this.vy;
+        }
+    };
+
+    function createParticles() {
+        for (let i = 0; i < particleCount; i++) {
+            let x = Math.random() * canvas.width;
+            let y = Math.random() * canvas.height;
+            let vx = (Math.random() - 0.5) * 2;
+            let vy = (Math.random() - 0.5) * 2;
+            let color = `hsl(${Math.random() * 360}, 50%, 50%)`;
+            particles.push(new Particle(x, y, vx, vy, color));
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < particles.length; i++) {
+            particles[i].draw();
+            particles[i].update();
+        }
+        requestAnimationFrame(draw);
+    }
+
+    createParticles();
+    draw();
+</script>

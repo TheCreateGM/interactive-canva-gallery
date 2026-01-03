@@ -1,0 +1,163 @@
+<!doctype html>
+<html>
+    <head>
+        <title>Interactive Particle System</title>
+        <style>
+            body {
+                margin: 0;
+                overflow: hidden;
+            }
+            canvas {
+                display: block;
+            }
+        </style>
+    </head>
+    <body>
+        <canvas id="canvas"></canvas>
+        <script>
+            // Canvas setup
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            // Configuration
+            const config = {
+                particleCount: 200,
+                particleSize: 2,
+                particleSpeed: 0.5,
+                trailLength: 20,
+                colorVariation: 50,
+            };
+
+            // Particle class
+            class Particle {
+                constructor() {
+                    this.reset();
+                    this.trail = [];
+                }
+
+                reset() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.vx = (Math.random() - 0.5) * config.particleSpeed;
+                    this.vy = (Math.random() - 0.5) * config.particleSpeed;
+                    this.size = config.particleSize + Math.random() * 1;
+                    this.color = `hsl(${Math.random() * 360}, 80%, 60%)`;
+                    this.trail = [];
+                }
+
+                update() {
+                    // Add current position to trail
+                    this.trail.push({ x: this.x, y: this.y });
+                    if (this.trail.length > config.trailLength) {
+                        this.trail.shift();
+                    }
+
+                    // Update position
+                    this.x += this.vx;
+                    this.y += this.vy;
+
+                    // Wrap around edges
+                    if (this.x < 0) this.x = canvas.width;
+                    if (this.x > canvas.width) this.x = 0;
+                    if (this.y < 0) this.y = canvas.height;
+                    if (this.y > canvas.height) this.y = 0;
+
+                    // Random movement
+                    this.vx += (Math.random() - 0.5) * 0.05;
+                    this.vy += (Math.random() - 0.5) * 0.05;
+
+                    // Limit velocity
+                    const speed = Math.sqrt(
+                        this.vx * this.vx + this.vy * this.vy,
+                    );
+                    if (speed > config.particleSpeed) {
+                        this.vx = (this.vx / speed) * config.particleSpeed;
+                        this.vy = (this.vy / speed) * config.particleSpeed;
+                    }
+                }
+
+                draw() {
+                    // Draw trail
+                    for (let i = 0; i < this.trail.length; i++) {
+                        const point = this.trail[i];
+                        const alpha = i / this.trail.length;
+                        ctx.beginPath();
+                        ctx.arc(
+                            point.x,
+                            point.y,
+                            this.size * alpha,
+                            0,
+                            Math.PI * 2,
+                        );
+                        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.5})`;
+                        ctx.fill();
+                    }
+
+                    // Draw particle
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+            }
+
+            // Mouse interaction
+            const mouse = {
+                x: undefined,
+                y: undefined,
+                radius: 100,
+            };
+
+            window.addEventListener("mousemove", (event) => {
+                mouse.x = event.x;
+                mouse.y = event.y;
+            });
+
+            // Particles array
+            const particles = [];
+            for (let i = 0; i < config.particleCount; i++) {
+                particles.push(new Particle());
+            }
+
+            // Animation loop
+            function animate() {
+                // Clear canvas with transparency for trail effect
+                ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Update and draw particles
+                particles.forEach((particle) => {
+                    // Mouse interaction
+                    if (mouse.x !== undefined && mouse.y !== undefined) {
+                        const dx = particle.x - mouse.x;
+                        const dy = particle.y - mouse.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+
+                        if (distance < mouse.radius) {
+                            const force =
+                                (mouse.radius - distance) / mouse.radius;
+                            particle.vx -= dx * force * 0.05;
+                            particle.vy -= dy * force * 0.05;
+                        }
+                    }
+
+                    particle.update();
+                    particle.draw();
+                });
+
+                requestAnimationFrame(animate);
+            }
+
+            // Handle window resize
+            window.addEventListener("resize", () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+
+            // Start animation
+            animate();
+        </script>
+    </body>
+</html>

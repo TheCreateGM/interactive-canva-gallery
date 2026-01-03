@@ -1,0 +1,98 @@
+<canvas id="myCanvas" width="500" height="500"></canvas>
+<script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let particles = [];
+    const numParticles = 150;
+    const colorPalette = [
+        "#FF5733",
+        "#C70039",
+        "#900C3F",
+        "#581845",
+        "#28001F",
+    ];
+
+    function Particle(x, y, radius, color) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.velocity = {
+            x: (Math.random() - 0.5) * 2,
+            y: (Math.random() - 0.5) * 2,
+        };
+        this.lifeSpan = Math.random() * 100 + 50; // Vary lifespan
+        this.opacity = 1;
+    }
+
+    Particle.prototype.draw = function () {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${this.color}, ${this.opacity})`;
+        ctx.fill();
+        ctx.closePath();
+    };
+
+    Particle.prototype.update = function () {
+        this.x += this.velocity.x;
+        this.y += this.velocity.y;
+
+        if (this.x + this.radius > canvas.width || this.x - this.radius < 0) {
+            this.velocity.x = -this.velocity.x;
+        }
+        if (this.y + this.radius > canvas.height || this.y - this.radius < 0) {
+            this.velocity.y = -this.velocity.y;
+        }
+
+        this.lifeSpan--;
+        this.opacity = Math.max(0, this.lifeSpan / 150); // Fade out
+    };
+
+    function createParticles() {
+        for (let i = 0; i < numParticles; i++) {
+            const radius = Math.random() * 5 + 2;
+            const color =
+                colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            particles.push(
+                new Particle(
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height,
+                    radius,
+                    color,
+                ),
+            );
+        }
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            particles[i].draw();
+            particles[i].update();
+
+            if (particles[i].lifeSpan <= 0) {
+                particles.splice(i, 1);
+                // Add new particle to maintain count
+                const radius = Math.random() * 5 + 2;
+                const color =
+                    colorPalette[
+                        Math.floor(Math.random() * colorPalette.length)
+                    ];
+                particles.push(
+                    new Particle(
+                        Math.random() * canvas.width,
+                        Math.random() * canvas.height,
+                        radius,
+                        color,
+                    ),
+                );
+            }
+        }
+    }
+
+    createParticles();
+    animate();
+</script>

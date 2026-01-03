@@ -1,0 +1,38 @@
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.3.0/dist/confetti.browser.min.js"></script>
+<style>
+    .confetti-container {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+</style>
+<div class="confetti-container">
+    <canvas id="confetti"></canvas>
+</div>
+<script>
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    const confetti = new Confetti({
+        canvas: canvas,
+        particleCount: 100,
+        gravity: 0.05,
+        spread: 100,
+        origin: {
+            x: 0.5,
+            y: 0.5,
+        },
+        colors: ["#ff0000", "#00ff00", "#0000ff", "#ff00ff", "#ffff00"],
+        shapes: ["circle", "square"],
+        sizes: [10, 20, 30],
+        duration: 0,
+    });
+
+    const start = () => {
+        confetti.start();
+        setTimeout(() => {
+            confetti.stop();
+        }, 10000);
+    };
+    start();
+</script>

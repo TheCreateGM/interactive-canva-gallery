@@ -1,0 +1,193 @@
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Particle Flow Field Visualization</title>
+        <style>
+            body {
+                margin: 0;
+                padding: 0;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                background-color: #000;
+                overflow: hidden;
+            }
+            canvas {
+                display: block;
+            }
+        </style>
+    </head>
+    <body>
+        <canvas id="canvas"></canvas>
+        <script>
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+
+            // Set canvas size to window size
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            // Resize canvas when window is resized
+            window.addEventListener("resize", () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                initParticles();
+            });
+
+            // Parameters
+            const particleCount = 2000;
+            const particleBaseSize = 2;
+            const particleVariation = 1;
+            const particleBaseSpeed = 2;
+            const flowFieldResolution = 50;
+            const noiseScale = 0.003;
+            const noiseTimeScale = 0.0005;
+            const colorCycles = 3; // How many times colors cycle through the screen
+            const tailLength = 10; // Length of particle tails
+
+            let particles = [];
+            let time = 0;
+
+            // Color palettes
+            const palettes = [
+                ["#05BDBD", "#047878", "#01796F", "#00FFC5", "#89FF94"], // Teal/Mint
+                ["#FFD500", "#FF9000", "#FF5400", "#FF0054", "#900C3F"], // Fire
+                ["#8C61FF", "#5927E5", "#3310CB", "#1E0A78", "#570EAF"], // Purple
+            ];
+
+            let currentPalette =
+                palettes[Math.floor(Math.random() * palettes.length)];
+
+            // Simplex noise function (simplified version)
+            function noise(x, y, z) {
+                return Math.sin(x * 10 + z) * Math.cos(y * 10 + z) * 0.5 + 0.5;
+            }
+
+            function initParticles() {
+                particles = [];
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        size:
+                            particleBaseSize +
+                            Math.random() * particleVariation,
+                        speed: particleBaseSpeed * (0.7 + Math.random() * 0.6),
+                        colorIndex: Math.floor(
+                            Math.random() * currentPalette.length,
+                        ),
+                        trail: [],
+                    });
+                }
+            }
+
+            function getFlowAngle(x, y, time) {
+                // Get flow angle from noise
+                const angle =
+                    noise(
+                        x * noiseScale,
+                        y * noiseScale,
+                        time * noiseTimeScale,
+                    ) *
+                    Math.PI *
+                    4;
+                return angle;
+            }
+
+            function update() {
+                time++;
+
+                // Change color palette occasionally
+                if (time % 1000 === 0) {
+                    currentPalette =
+                        palettes[Math.floor(Math.random() * palettes.length)];
+                }
+
+                // Clear canvas with fade effect
+                ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Update and draw particles
+                particles.forEach((particle) => {
+                    // Get flow field angle at particle position
+                    const angle = getFlowAngle(particle.x, particle.y, time);
+
+                    // Update position based on angle
+                    particle.x += Math.cos(angle) * particle.speed;
+                    particle.y += Math.sin(angle) * particle.speed;
+
+                    // Add current position to trail
+                    particle.trail.push({ x: particle.x, y: particle.y });
+
+                    // Limit trail length
+                    if (particle.trail.length > tailLength) {
+                        particle.trail.shift();
+                    }
+
+                    // Wrap around screen edges
+                    if (particle.x < 0) particle.x = canvas.width;
+                    if (particle.x > canvas.width) particle.x = 0;
+                    if (particle.y < 0) particle.y = canvas.height;
+                    if (particle.y > canvas.height) particle.y = 0;
+
+                    // Color based on position
+                    const colorPosition =
+                        ((particle.x / canvas.width) * colorCycles) % 1;
+                    const colorIndex = Math.floor(
+                        colorPosition * currentPalette.length,
+                    );
+
+                    // Draw particle trail
+                    if (particle.trail.length > 1) {
+                        ctx.beginPath();
+                        ctx.moveTo(particle.trail[0].x, particle.trail[0].y);
+
+                        for (let i = 1; i < particle.trail.length; i++) {
+                            ctx.lineTo(
+                                particle.trail[i].x,
+                                particle.trail[i].y,
+                            );
+                        }
+
+                        // Create gradient for trail
+                        const gradient = ctx.createLinearGradient(
+                            particle.trail[0].x,
+                            particle.trail[0].y,
+                            particle.x,
+                            particle.y,
+                        );
+
+                        gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+                        gradient.addColorStop(1, currentPalette[colorIndex]);
+
+                        ctx.strokeStyle = gradient;
+                        ctx.lineWidth = particle.size;
+                        ctx.lineCap = "round";
+                        ctx.lineJoin = "round";
+                        ctx.stroke();
+                    }
+
+                    // Draw particle
+                    ctx.beginPath();
+                    ctx.arc(
+                        particle.x,
+                        particle.y,
+                        particle.size,
+                        0,
+                        Math.PI * 2,
+                    );
+                    ctx.fillStyle = currentPalette[colorIndex];
+                    ctx.fill();
+                });
+
+                requestAnimationFrame(update);
+            }
+
+            // Initialize and start animation
+            initParticles();
+            update();
+        </script>
+    </body>
+</html>

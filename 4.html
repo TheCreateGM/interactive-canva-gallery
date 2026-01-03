@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Interactive Particle System</title>
+        <style>
+            body {
+                margin: 0;
+                overflow: hidden;
+                background-color: #111;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+            }
+            canvas {
+                display: block;
+                box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            }
+        </style>
+    </head>
+    <body>
+        <canvas id="particleCanvas"></canvas>
+        <script>
+            const canvas = document.getElementById("particleCanvas");
+            const ctx = canvas.getContext("2d");
+
+            // Set canvas size
+            canvas.width = window.innerWidth * 0.9;
+            canvas.height = window.innerHeight * 0.9;
+
+            // Particle system configuration
+            const config = {
+                particleCount: 300,
+                particleSize: { min: 2, max: 6 },
+                speed: { min: 0.2, max: 1.2 },
+                colors: ["#FF3F8E", "#04C2C9", "#2E55C1", "#FF8E53", "#E2E2E2"],
+                connectionDistance: 150,
+                mouseInfluence: 150,
+                mouseRepelStrength: 0.15,
+            };
+
+            let mousePos = { x: canvas.width / 2, y: canvas.height / 2 };
+            let mousePressed = false;
+
+            // Track mouse position
+            canvas.addEventListener("mousemove", (e) => {
+                const rect = canvas.getBoundingClientRect();
+                mousePos.x = e.clientX - rect.left;
+                mousePos.y = e.clientY - rect.top;
+            });
+
+            canvas.addEventListener("mousedown", () => {
+                mousePressed = true;
+            });
+
+            canvas.addEventListener("mouseup", () => {
+                mousePressed = false;
+            });
+
+            canvas.addEventListener("mouseleave", () => {
+                mousePressed = false;
+            });
+
+            // Touch support
+            canvas.addEventListener("touchmove", (e) => {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                mousePos.x = e.touches[0].clientX - rect.left;
+                mousePos.y = e.touches[0].clientY - rect.top;
+                mousePressed = true;
+            });
+
+            canvas.addEventListener("touchend", () => {
+                mousePressed = false;
+            });
+
+            // Particle class
+            class Particle {
+                constructor() {
+                    this.reset();
+                }
+
+                reset() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size =
+                        Math.random() *
+                            (config.particleSize.max -
+                                config.particleSize.min) +
+                        config.particleSize.min;
+                    this.color =
+                        config.colors[
+                            Math.floor(Math.random() * config.colors.length)
+                        ];
+
+                    // Random velocity
+                    this.vx =
+                        (Math.random() * 2 - 1) *
+                        (Math.random() * (config.speed.max - config.speed.min) +
+                            config.speed.min);
+                    this.vy =
+                        (Math.random() * 2 - 1) *
+                        (Math.random() * (config.speed.max - config.speed.min) +
+                            config.speed.min);
+
+                    this.opacity = Math.random() * 0.6 + 0.4;
+                    this.originalSize = this.size;
+                }
+
+                update() {
+                    // Update position
+                    this.x += this.vx;
+                    this.y += this.vy;
+
+                    // Mouse interaction
+                    if (mousePressed) {
+                        const dx = this.x - mousePos.x;
+                        const dy = this.y - mousePos.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+
+                        if (dist < config.mouseInfluence) {
+                            const force =
+                                (config.mouseInfluence - dist) /
+                                config.mouseInfluence;
+                            const angle = Math.atan2(dy, dx);
+                            this.vx +=
+                                Math.cos(angle) *
+                                force *
+                                config.mouseRepelStrength;
+                            this.vy +=
+                                Math.sin(angle) *
+                                force *
+                                config.mouseRepelStrength;
+
+                            // Make particles larger when influenced by mouse
+                            this.size = this.originalSize * (1 + force * 0.5);
+                        } else {
+                            // Gradually return to original size
+                            this.size =
+                                this.originalSize +
+                                (this.size - this.originalSize) * 0.9;
+                        }
+                    } else {
+                        // Gradually return to original size
+                        this.size =
+                            this.originalSize +
+                            (this.size - this.originalSize) * 0.9;
+                    }
+
+                    // Boundary checking - bounce off edges
+                    if (this.x < 0 || this.x > canvas.width) {
+                        this.vx *= -1;
+                    }
+                    if (this.y < 0 || this.y > canvas.height) {
+                        this.vy *= -1;
+                    }
+
+                    // Add some randomness to movement
+                    this.vx += (Math.random() - 0.5) * 0.03;
+                    this.vy += (Math.random() - 0.5) * 0.03;
+
+                    // Limit velocity
+                    const maxSpeed = 1.5;
+                    const speed = Math.sqrt(
+                        this.vx * this.vx + this.vy * this.vy,
+                    );
+                    if (speed > maxSpeed) {
+                        this.vx = (this.vx / speed) * maxSpeed;
+                        this.vy = (this.vy / speed) * maxSpeed;
+                    }
+                }
+
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.globalAlpha = this.opacity;
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+            }
+
+            // Create particles
+            const particles = [];
+            for (let i = 0; i < config.particleCount; i++) {
+                particles.push(new Particle());
+            }
+
+            // Draw connections between particles
+            function drawConnections() {
+                ctx.lineWidth = 0.5;
+
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x;
+                        const dy = particles[i].y - particles[j].y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+
+                        if (distance < config.connectionDistance) {
+                            const opacity =
+                                1 - distance / config.connectionDistance;
+                            ctx.strokeStyle = `rgba(255, 255, 255, ${opacity * 0.2})`;
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+
+            // Animation loop
+            function animate() {
+                // Clear canvas with semi-transparent black for trailing effect
+                ctx.fillStyle = "rgba(17, 17, 17, 0.1)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Draw background glow effect
+                const gradient = ctx.createRadialGradient(
+                    mousePos.x,
+                    mousePos.y,
+                    0,
+                    mousePos.x,
+                    mousePos.y,
+                    config.mouseInfluence * 2,
+                );
+
+                gradient.addColorStop(0, "rgba(40, 40, 80, 0.2)");
+                gradient.addColorStop(1, "rgba(17, 17, 17, 0)");
+
+                if (mousePressed) {
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+
+                // Update and draw connections
+                drawConnections();
+
+                // Update and draw particles
+                particles.forEach((particle) => {
+                    particle.update();
+                    particle.draw();
+                });
+
+                requestAnimationFrame(animate);
+            }
+
+            // Handle window resize
+            window.addEventListener("resize", () => {
+                canvas.width = window.innerWidth * 0.9;
+                canvas.height = window.innerHeight * 0.9;
+            });
+
+            // Start animation
+            animate();
+        </script>
+    </body>
+</html>

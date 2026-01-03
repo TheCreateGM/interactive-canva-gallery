@@ -1,0 +1,148 @@
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #0a0a0a;
+    }
+    canvas {
+        display: block;
+    }
+</style>
+<canvas id="myCanvas"></canvas>
+<script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    canvas.width = width;
+    canvas.height = height;
+
+    window.addEventListener("resize", () => {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        initParticles(); // Re-initialize particles on resize to fill new dimensions
+    });
+
+    const particles = [];
+    const numParticles = 150; // Number of particles for a good balance of density and performance
+    const maxLineDistance = 150; // Maximum distance for two particles to be connected by a line
+
+    class Particle {
+        constructor() {
+            this.reset();
+            // Set initial position randomly across the entire screen
+            this.x = Math.random() * width;
+            this.y = Math.random() * height;
+        }
+
+        reset() {
+            // Reset position to a random point within the screen
+            this.x = Math.random() * width;
+            this.y = Math.random() * height;
+            this.radius = Math.random() * 2 + 1; // Particle size between 1 and 3 pixels
+            this.color = `hsl(${Math.random() * 360}, 70%, 70%)`; // Random hue, good saturation and lightness
+            this.alpha = 0; // Start with 0 alpha for fade-in effect
+            this.life = 0;
+            this.maxLife = Math.random() * 60 + 120; // Particle life duration in frames (approx. 2-3 seconds at 60fps)
+
+            // Random initial velocity, creating a gentle, organic movement
+            this.vx = (Math.random() - 0.5) * 0.5;
+            this.vy = (Math.random() - 0.5) * 0.5;
+        }
+
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+
+            // Wrap particles around the screen edges
+            if (this.x < 0) this.x = width;
+            if (this.x > width) this.x = 0;
+            if (this.y < 0) this.y = height;
+            if (this.y > height) this.y = 0;
+
+            this.life++;
+            // Manage particle alpha for fade-in and fade-out effect
+            if (this.life < this.maxLife / 4) {
+                this.alpha = (this.life / (this.maxLife / 4)) * 0.8 + 0.2; // Fade in from 0.2 to 1.0
+            } else if (this.life > (this.maxLife * 3) / 4) {
+                this.alpha =
+                    (1 -
+                        (this.life - (this.maxLife * 3) / 4) /
+                            (this.maxLife / 4)) *
+                        0.8 +
+                    0.2; // Fade out from 1.0 to 0.2
+            } else {
+                this.alpha = 1; // Fully opaque during the middle part of its life
+            }
+
+            // If particle's life ends, reset it for a new cycle
+            if (this.life > this.maxLife) {
+                this.reset();
+            }
+        }
+
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+
+            // Apply a glowing effect using shadow properties
+            ctx.shadowBlur = this.radius * 3; // Blur radius of the shadow
+            ctx.shadowColor = this.color; // Color of the glow matches particle color
+            ctx.fillStyle = this.color;
+            ctx.globalAlpha = this.alpha; // Apply particle's current alpha
+            ctx.fill();
+
+            // Reset global alpha and shadow properties to avoid affecting other drawing operations
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+            ctx.shadowColor = "transparent";
+        }
+    }
+
+    function initParticles() {
+        particles.length = 0; // Clear any existing particles
+        for (let i = 0; i < numParticles; i++) {
+            particles.push(new Particle());
+        }
+    }
+
+    function animate() {
+        // Clear canvas with a semi-transparent fill to create subtle trails
+        ctx.fillStyle = "rgba(10, 10, 10, 0.1)"; // Dark background with slight transparency
+        ctx.fillRect(0, 0, width, height);
+
+        for (let i = 0; i < numParticles; i++) {
+            const p1 = particles[i];
+            p1.update();
+            p1.draw();
+
+            // Draw lines between nearby particles
+            for (let j = i + 1; j < numParticles; j++) {
+                const p2 = particles[j];
+                const dist = Math.sqrt(
+                    Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2),
+                );
+
+                if (dist < maxLineDistance) {
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    // Calculate line alpha based on distance: closer particles have more opaque lines
+                    // Extract hue from p1.color string for consistent line color
+                    const hue = p1.color.match(/\d+/)[0];
+                    ctx.strokeStyle = `hsla(${hue}, 70%, 70%, ${((maxLineDistance - dist) / maxLineDistance) * 0.5})`;
+                    ctx.lineWidth = 0.5; // Thin lines
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(animate); // Loop the animation
+    }
+
+    initParticles(); // Initialize particles when script loads
+    animate(); // Start the animation loop
+</script>

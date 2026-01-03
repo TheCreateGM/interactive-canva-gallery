@@ -1,0 +1,63 @@
+<canvas id="canvas" width="800" height="600"></canvas>
+<script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Set the canvas background
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Define some colors
+    const colors = ["#FF69B4", "#33CC33", "#6666FF", "#CC3333", "#CCCC33"];
+
+    // Define some particles
+    let particles = [];
+    for (let i = 0; i < 100; i++) {
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            vx: Math.random() * 2 - 1,
+            vy: Math.random() * 2 - 1,
+            radius: Math.random() * 5 + 2,
+            color: colors[Math.floor(Math.random() * colors.length)],
+        });
+    }
+
+    // Animate the particles
+    function animate() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < particles.length; i++) {
+            const particle = particles[i];
+
+            // Update particle position
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+
+            // Bounce off edges
+            if (
+                particle.x + particle.radius > canvas.width ||
+                particle.x - particle.radius < 0
+            ) {
+                particle.vx *= -1;
+            }
+            if (
+                particle.y + particle.radius > canvas.height ||
+                particle.y - particle.radius < 0
+            ) {
+                particle.vy *= -1;
+            }
+
+            // Draw the particle
+            ctx.fillStyle = particle.color;
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+</script>

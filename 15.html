@@ -1,0 +1,234 @@
+<style>
+    body,
+    html {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #000;
+    }
+    canvas {
+        display: block;
+    }
+</style>
+<canvas id="flow-field-canvas"></canvas>
+<script>
+    const canvas = document.getElementById("flow-field-canvas");
+    const ctx = canvas.getContext("2d");
+
+    let width, height;
+    let particles = [];
+    let zOff = 0;
+
+    // --- CONFIG ---
+    const PARTICLE_COUNT = 4000;
+    const PARTICLE_SPEED_LIMIT = 1.5;
+    const PARTICLE_FORCE_LIMIT = 0.05;
+    const PARTICLE_LIFESPAN = 400; // in frames
+    const NOISE_SCALE = 0.003;
+    const NOISE_SPEED = 0.0008;
+
+    // A self-contained Perlin Noise implementation based on the classic algorithm.
+    const PerlinNoise = new (function () {
+        this.p = new Uint8Array(512);
+        this.perm = [
+            151, 160, 137, 91, 90, 15, 131, 13, 201, 95, 96, 53, 194, 233, 7,
+            225, 140, 36, 103, 30, 69, 142, 8, 99, 37, 240, 21, 10, 23, 190, 6,
+            148, 247, 120, 234, 75, 0, 26, 197, 62, 94, 252, 219, 203, 117, 35,
+            11, 32, 57, 177, 33, 88, 237, 149, 56, 87, 174, 20, 125, 136, 171,
+            168, 68, 175, 74, 165, 71, 134, 139, 48, 27, 166, 77, 146, 158, 231,
+            83, 111, 229, 122, 60, 211, 133, 230, 220, 105, 92, 41, 55, 46, 245,
+            40, 244, 102, 143, 54, 65, 25, 63, 161, 1, 216, 80, 73, 209, 76,
+            132, 187, 208, 89, 18, 169, 200, 196, 135, 130, 116, 188, 159, 86,
+            164, 100, 109, 198, 173, 186, 3, 64, 52, 217, 226, 250, 124, 123, 5,
+            202, 38, 147, 118, 126, 255, 82, 85, 212, 207, 206, 59, 227, 47, 16,
+            58, 17, 182, 189, 28, 42, 223, 183, 170, 213, 119, 248, 152, 2, 44,
+            154, 163, 70, 221, 153, 101, 155, 167, 43, 172, 9, 129, 22, 39, 253,
+            19, 98, 108, 110, 79, 113, 224, 232, 178, 185, 112, 104, 218, 246,
+            97, 228, 251, 34, 242, 193, 238, 210, 144, 12, 191, 179, 162, 241,
+            81, 51, 145, 235, 249, 14, 239, 107, 49, 192, 214, 31, 181, 199,
+            106, 157, 184, 84, 204, 176, 115, 121, 50, 45, 127, 4, 150, 254,
+            138, 236, 205, 93, 222, 114, 67, 29, 24, 72, 243, 141, 128, 195, 78,
+            66, 215, 61, 156, 180,
+        ];
+        for (let i = 0; i < 256; i++)
+            this.p[i] = this.p[i + 256] = this.perm[i];
+
+        const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+        const lerp = (a, b, t) => a + t * (b - a);
+        const grad = (hash, x, y, z) => {
+            const h = hash & 15;
+            const u = h < 8 ? x : y;
+            const v = h < 4 ? y : h === 12 || h === 14 ? x : z;
+            return ((h & 1) === 0 ? u : -u) + ((h & 2) === 0 ? v : -v);
+        };
+
+        this.noise = (x, y, z) => {
+            const X = Math.floor(x) & 255;
+            const Y = Math.floor(y) & 255;
+            const Z = Math.floor(z) & 255;
+            x -= Math.floor(x);
+            y -= Math.floor(y);
+            z -= Math.floor(z);
+            const u = fade(x);
+            const v = fade(y);
+            const w = fade(z);
+            const A = this.p[X] + Y,
+                AA = this.p[A] + Z,
+                AB = this.p[A + 1] + Z;
+            const B = this.p[X + 1] + Y,
+                BA = this.p[B] + Z,
+                BB = this.p[B + 1] + Z;
+
+            return lerp(
+                w,
+                lerp(
+                    v,
+                    lerp(
+                        u,
+                        grad(this.p[AA], x, y, z),
+                        grad(this.p[BA], x - 1, y, z),
+                    ),
+                    lerp(
+                        u,
+                        grad(this.p[AB], x, y - 1, z),
+                        grad(this.p[BB], x - 1, y - 1, z),
+                    ),
+                ),
+                lerp(
+                    v,
+                    lerp(
+                        u,
+                        grad(this.p[AA + 1], x, y, z - 1),
+                        grad(this.p[BA + 1], x - 1, y, z - 1),
+                    ),
+                    lerp(
+                        u,
+                        grad(this.p[AB + 1], x, y - 1, z - 1),
+                        grad(this.p[BB + 1], x - 1, y - 1, z - 1),
+                    ),
+                ),
+            );
+        };
+    })();
+
+    class Vector {
+        constructor(x = 0, y = 0) {
+            this.x = x;
+            this.y = y;
+        }
+        add(v) {
+            this.x += v.x;
+            this.y += v.y;
+            return this;
+        }
+        limit(max) {
+            const magSq = this.x * this.x + this.y * this.y;
+            if (magSq > max * max) {
+                const mag = Math.sqrt(magSq);
+                this.x = (this.x / mag) * max;
+                this.y = (this.y / mag) * max;
+            }
+            return this;
+        }
+    }
+
+    class Particle {
+        constructor() {
+            this.respawn();
+        }
+
+        respawn() {
+            this.pos = new Vector(
+                Math.random() * width,
+                Math.random() * height,
+            );
+            this.prevPos = new Vector(this.pos.x, this.pos.y);
+            this.vel = new Vector(0, 0);
+            this.acc = new Vector(0, 0);
+            this.age = 0;
+            this.lifespan =
+                Math.random() * (PARTICLE_LIFESPAN * 0.5) +
+                PARTICLE_LIFESPAN * 0.5;
+        }
+
+        update() {
+            const angle =
+                PerlinNoise.noise(
+                    this.pos.x * NOISE_SCALE,
+                    this.pos.y * NOISE_SCALE,
+                    zOff,
+                ) *
+                Math.PI *
+                4;
+            const force = new Vector(Math.cos(angle), Math.sin(angle));
+            force.limit(PARTICLE_FORCE_LIMIT);
+
+            this.acc.add(force);
+            this.vel.add(this.acc);
+            this.vel.limit(PARTICLE_SPEED_LIMIT);
+            this.pos.add(this.vel);
+
+            this.acc.x = 0;
+            this.acc.y = 0;
+            this.age++;
+
+            if (
+                this.pos.x > width ||
+                this.pos.x < 0 ||
+                this.pos.y > height ||
+                this.pos.y < 0 ||
+                this.age > this.lifespan
+            ) {
+                this.respawn();
+            }
+        }
+
+        draw() {
+            const hue = (180 + (this.pos.x - this.pos.y) * 0.2) % 360;
+            const lightness =
+                20 + Math.sin((this.age / this.lifespan) * Math.PI) * 50;
+            const alpha = 1 - this.age / this.lifespan;
+
+            ctx.beginPath();
+            ctx.moveTo(this.prevPos.x, this.prevPos.y);
+            ctx.lineTo(this.pos.x, this.pos.y);
+            ctx.strokeStyle = `hsla(${hue}, 100%, ${lightness}%, ${alpha * 0.8})`;
+            ctx.stroke();
+
+            this.prevPos.x = this.pos.x;
+            this.prevPos.y = this.pos.y;
+        }
+    }
+
+    function setup() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, width, height);
+        ctx.lineWidth = 1;
+
+        particles = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            particles.push(new Particle());
+        }
+    }
+
+    function animate() {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(0, 5, 10, 0.1)";
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.globalCompositeOperation = "lighter";
+        particles.forEach((p) => {
+            p.update();
+            p.draw();
+        });
+
+        zOff += NOISE_SPEED;
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", setup, { passive: true });
+    setup();
+    animate();
+</script>

@@ -1,0 +1,71 @@
+<canvas id="canvas"></canvas>
+<script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.vx = (Math.random() - 0.5) * 2;
+            this.vy = (Math.random() - 0.5) * 2;
+            this.size = Math.random() * 5 + 2;
+            this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        }
+
+        update() {
+            this.vy += 0.05; // gravity
+            this.x += this.vx;
+            this.y += this.vy;
+
+            // Bounce off bottom
+            if (this.y > canvas.height) {
+                this.y = canvas.height;
+                this.vy *= -0.7;
+            }
+
+            // Bounce off sides
+            if (this.x < 0 || this.x > canvas.width) {
+                this.vx *= -1;
+                this.x = Math.max(0, Math.min(canvas.width, this.x));
+            }
+        }
+
+        draw() {
+            ctx.globalAlpha = 0.5;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    const particles = [];
+    for (let i = 0; i < 200; i++) {
+        particles.push(new Particle());
+    }
+
+    let mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+
+    canvas.addEventListener("mousemove", (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+    });
+
+    function animate() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach((particle) => {
+            particle.update();
+            particle.draw();
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+</script>

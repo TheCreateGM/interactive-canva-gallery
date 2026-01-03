@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<body>
+<script>
+function drawSomething() {
+  const canvas = document.querySelector('.canvas');
+
+  // Set canvas size
+  window.addEventListener('resize', () => {
+    canvas.width = '600px';
+    canvas.height = '400px';
+  });
+}
+
+// Use CSS to center the canvas on the viewport
+body.className = 'orientation-left' +
+  (canvas || document.querySelector('.container'))
+   .style.css({
+     display: 'none'
+   });
+
+canvas.addEventListener('click', () => {
+  // Run animation here...
+});
+</script>
+</body>
+</html>

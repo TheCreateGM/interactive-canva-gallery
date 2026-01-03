@@ -1,0 +1,64 @@
+<canvas id="myCanvas" width="800" height="600"></canvas>
+<script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let particles = [];
+    const numParticles = 100;
+
+    function createParticles() {
+        for (let i = 0; i < numParticles; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 3 + 1,
+                weight: Math.random() * 1 + 0.5,
+                directionX: (Math.random() - 0.5) * 2,
+                directionY: (Math.random() - 0.5) * 2,
+                color: `rgba(${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255}, 0.8)`,
+            });
+        }
+    }
+
+    function drawParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((particle, index) => {
+            ctx.beginPath();
+            ctx.arc(
+                particle.x,
+                particle.y,
+                particle.size,
+                0,
+                Math.PI * 2,
+                false,
+            );
+            ctx.fillStyle = particle.color;
+            ctx.fill();
+            ctx.closePath();
+
+            particle.x += particle.directionX;
+            particle.y += particle.directionY;
+
+            if (particle.y + particle.size > canvas.height) {
+                particle.y = 0 - particle.size;
+            }
+
+            if (
+                particle.x + particle.size > canvas.width ||
+                particle.x - particle.size < 0
+            ) {
+                particle.directionX = -particle.directionX;
+            }
+
+            particle.directionY += particle.weight;
+        });
+    }
+
+    function animate() {
+        drawParticles();
+        requestAnimationFrame(animate);
+    }
+
+    createParticles();
+    animate();
+</script>

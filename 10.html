@@ -1,0 +1,52 @@
+<canvas
+    id="myCanvas"
+    width="500"
+    height="300"
+    style="border: 1px solid #000000"
+></canvas>
+<script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const numCircles = 20;
+    const circles = [];
+
+    for (let i = 0; i < numCircles; i++) {
+        const radius = Math.random() * 20 + 10;
+        const x = Math.random() * (canvas.width - 2 * radius) + radius;
+        const y = Math.random() * (canvas.height - 2 * radius) + radius;
+        const color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        circles.push({ x, y, radius, color });
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < circles.length; i++) {
+            const circle = circles[i];
+            ctx.beginPath();
+            ctx.arc(circle.x, circle.y, circle.radius, 0, 2 * Math.PI);
+            ctx.fillStyle = circle.color;
+            ctx.fill();
+
+            circle.x += Math.random() * 2 - 1;
+            circle.y += Math.random() * 2 - 1;
+
+            // Keep circles within canvas bounds
+            if (circle.x - circle.radius < 0) {
+                circle.x = circle.radius;
+            } else if (circle.x + circle.radius > canvas.width) {
+                circle.x = canvas.width - circle.radius;
+            }
+            if (circle.y - circle.radius < 0) {
+                circle.y = circle.radius;
+            } else if (circle.y + circle.radius > canvas.height) {
+                circle.y = canvas.height - circle.radius;
+            }
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+</script>

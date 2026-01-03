@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title>Canvas Visualization</title>
+        <script>
+            // Set up canvas
+            const canvas = document.createElement("canvas");
+            document.body.appendChild(canvas);
+            const ctx = canvas.getContext("2d");
+            canvas.width = 800;
+            canvas.height = 600;
+
+            // Animation loop
+            let angle = 0;
+            const animate = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const radius = 100;
+                ctx.beginPath();
+                ctx.arc(400, 300, radius, 0, angle);
+                ctx.strokeStyle = "red";
+                ctx.stroke();
+                angle += 0.01;
+                requestAnimationFrame(animate);
+            };
+            requestAnimationFrame(animate);
+        </script>
+    </head>
+
+    <body></body>
+</html>

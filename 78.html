@@ -1,0 +1,31 @@
+<canvas id="myCanvas" width="800" height="600"></canvas>
+<script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function drawCircle(x, y, radius) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "blue";
+        ctx.fill();
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = 100;
+        const angle = (performance.now() / 1000) * Math.PI;
+
+        drawCircle(centerX, centerY, radius);
+        drawCircle(
+            centerX + radius * Math.cos(angle),
+            centerY + radius * Math.sin(angle),
+            20,
+        );
+
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+</script>

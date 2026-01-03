@@ -1,0 +1,122 @@
+<script>
+    function draw() {
+        const canvas = document.createElement("canvas");
+        document.body.appendChild(canvas);
+        const ctx = canvas.getContext("2d");
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const particleCount = 100;
+        const particles = [];
+
+        const colors = [
+            "#FF5733",
+            "#FFC300",
+            "#4CD964",
+            "#007AFF",
+            "#343434",
+            "#FF3B30",
+            "#FF9500",
+            "#5AC8FA",
+            "#00B4ED",
+            "#666666",
+        ];
+
+        const radius = 20;
+        const speed = 1;
+
+        const gravity = 0.5;
+        const friction = 0.95;
+
+        const mouse = {
+            x: width / 2,
+            y: height / 2,
+            radius: 50,
+        };
+
+        const mouseOverParticle = (particle) => {
+            const dx = particle.x - mouse.x;
+            const dy = particle.y - mouse.y;
+            return dx * dx + dy * dy < mouse.radius * mouse.radius;
+        };
+
+        const applyForce = (particle, force) => {
+            particle.vx += force.x;
+            particle.vy += force.y;
+        };
+
+        const updateParticle = (particle) => {
+            if (particle.y > height - radius) {
+                particle.vy = -particle.vy * friction;
+            } else {
+                particle.vy += gravity;
+            }
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+            particle.vx *= friction;
+        };
+
+        const createParticle = (x, y) => {
+            return {
+                x,
+                y,
+                vx: Math.random() * 2 - 1,
+                vy: Math.random() * 2 - 1,
+                color: colors[Math.floor(Math.random() * colors.length)],
+            };
+        };
+
+        const drawParticle = (particle) => {
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = particle.color;
+            ctx.fill();
+        };
+
+        const loop = () => {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach((particle, index) => {
+                drawParticle(particle);
+                updateParticle(particle);
+                particles.forEach((other) => {
+                    if (
+                        index !== other &&
+                        Math.sqrt(
+                            Math.pow(particle.x - other.x, 2) +
+                                Math.pow(particle.y - other.y, 2),
+                        ) < 100
+                    ) {
+                        applyForce(particle, {
+                            x: other.x - particle.x,
+                            y: other.y - particle.y,
+                        });
+                    }
+                });
+                if (mouseOverParticle(particle)) {
+                    applyForce(particle, {
+                        x: mouse.x - particle.x,
+                        y: mouse.y - particle.y,
+                    });
+                }
+            });
+            requestAnimationFrame(loop);
+        };
+
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(createParticle(width / 2, height / 2));
+        }
+
+        document.addEventListener("mousemove", (event) => {
+            mouse.x = event.clientX;
+            mouse.y = event.clientY;
+        });
+
+        document.addEventListener("mouseleave", () => {
+            mouse.x = width / 2;
+            mouse.y = height / 2;
+        });
+
+        loop();
+    }
+
+    window.addEventListener("load", () => draw());
+</script>

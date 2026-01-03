@@ -1,0 +1,174 @@
+<canvas id="particleCanvas"></canvas>
+<script>
+    const canvas = document.getElementById("particleCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Set canvas to full window size
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Handle window resize
+    window.addEventListener("resize", () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    });
+
+    // Particle class
+    class Particle {
+        constructor() {
+            this.reset();
+            this.size = Math.random() * 8 + 2;
+            this.hue = Math.random() * 360;
+            this.life = Math.random() * 300 + 100;
+            this.maxLife = this.life;
+        }
+
+        reset() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.vx = (Math.random() - 0.5) * 2;
+            this.vy = (Math.random() - 0.5) * 2;
+            this.originalSize = Math.random() * 8 + 2;
+            this.size = this.originalSize;
+            this.hue = Math.random() * 360;
+            this.life = Math.random() * 300 + 100;
+            this.maxLife = this.life;
+        }
+
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            this.life--;
+
+            // Apply gravity-like force
+            this.vy += 0.05;
+
+            // Boundary bounce
+            if (this.x <= 0 || this.x >= canvas.width) this.vx *= -0.8;
+            if (this.y <= 0 || this.y >= canvas.height) this.vy *= -0.8;
+
+            // Constrain to canvas
+            this.x = Math.max(0, Math.min(canvas.width, this.x));
+            this.y = Math.max(0, Math.min(canvas.height, this.y));
+
+            // Size pulsation
+            this.size =
+                this.originalSize * (0.7 + 0.3 * Math.sin(Date.now() * 0.002));
+
+            // Reset particle when life ends or goes off-screen
+            if (
+                this.life <= 0 ||
+                this.y > canvas.height + 50 ||
+                this.x < -50 ||
+                this.x > canvas.width + 50
+            ) {
+                this.reset();
+            }
+        }
+
+        draw() {
+            // Create gradient for particle
+            const gradient = ctx.createRadialGradient(
+                this.x,
+                this.y,
+                0,
+                this.x,
+                this.y,
+                this.size,
+            );
+            gradient.addColorStop(0, `hsla(${this.hue}, 100%, 70%, 0.8)`);
+            gradient.addColorStop(1, `hsla(${this.hue}, 100%, 50%, 0.1)`);
+
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+        }
+    }
+
+    // Create particles
+    const particles = [];
+    const particleCount = 150;
+
+    for (let i = 0; i < particleCount; i++) {
+        particles.push(new Particle());
+    }
+
+    // Mouse interaction
+    const mouse = { x: null, y: null, radius: 100 };
+
+    canvas.addEventListener("mousemove", (e) => {
+        mouse.x = e.x;
+        mouse.y = e.y;
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+        mouse.x = undefined;
+        mouse.y = undefined;
+    });
+
+    // Connection system
+    function drawConnections() {
+        for (let a = 0; a < particles.length; a++) {
+            for (let b = a; b < particles.length; b++) {
+                const dx = particles[a].x - particles[b].x;
+                const dy = particles[a].y - particles[b].y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < 150) {
+                    const opacity = 1 - distance / 150;
+                    ctx.beginPath();
+                    ctx.strokeStyle = `hsla(${(particles[a].hue + particles[b].hue) / 2}, 70%, 60%, ${opacity * 0.3})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.moveTo(particles[a].x, particles[a].y);
+                    ctx.lineTo(particles[b].x, particles[b].y);
+                    ctx.stroke();
+                }
+            }
+        }
+    }
+
+    // Mouse repulsion
+    function applyMouseForce() {
+        if (mouse.x === undefined || mouse.y === undefined) return;
+
+        particles.forEach((particle) => {
+            const dx = particle.x - mouse.x;
+            const dy = particle.y - mouse.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < mouse.radius) {
+                const force = (mouse.radius - distance) / mouse.radius;
+                const angle = Math.atan2(dy, dx);
+                particle.vx += Math.cos(angle) * force * 0.5;
+                particle.vy += Math.sin(angle) * force * 0.5;
+            }
+        });
+    }
+
+    // Main animation loop
+    function animate() {
+        // Create gradient background
+        const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        bgGradient.addColorStop(0, "#0c0e27");
+        bgGradient.addColorStop(1, "#1a1f4b");
+
+        ctx.fillStyle = bgGradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Update and draw particles
+        particles.forEach((particle) => {
+            applyMouseForce();
+            particle.update();
+            particle.draw();
+        });
+
+        // Draw connections between particles
+        drawConnections();
+
+        requestAnimationFrame(animate);
+    }
+
+    // Start animation
+    animate();
+</script>

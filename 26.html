@@ -1,0 +1,11 @@
+const ctx = canvas.getContext('2d'); const width = canvas.width; const height =
+canvas.height; // Fill the background with a beautiful color ctx.fillStyle =
+'rgba(0, 0, 0, 0.2)'; ctx.fillRect(0, 0, width, height); // Draw a vibrant green
+square ctx.fillStyle = 'rgba(0, 153, 102, 1)'; ctx.fillRect(width / 4, height /
+4, width / 2, height / 2); // Add animation setInterval(() => { ctx.clearRect(0,
+0, width, height); ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; ctx.fillRect(0, 0,
+width, height); // Draw a new square every 50 milliseconds ctx.fillStyle =
+'rgba(0, 153, 102, 1)'; ctx.fillRect(width / 4 + 10, height / 4 + 10, width / 2
+- 20, height / 2 - 20); }, 50);
+
+<end_of_turn> </end_of_turn>

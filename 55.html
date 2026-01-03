@@ -1,0 +1,91 @@
+<canvas id="visualization" width="800" height="600"></canvas>
+<script>
+    const canvas = document.getElementById("visualization");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    const count = 150;
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.radius = Math.random() * 2 + 1;
+            this.hue = Math.random() * 360;
+            this.noiseOffsetX = Math.random() * 1000;
+            this.noiseOffsetY = Math.random() * 1000;
+            this.speed = 0.01 + Math.random() * 0.02;
+        }
+
+        update() {
+            const angle =
+                noise(this.noiseOffsetX, this.noiseOffsetY) * Math.PI * 2;
+            this.noiseOffsetX += this.speed;
+            this.noiseOffsetY += this.speed * 0.5;
+
+            this.x += Math.cos(angle) * 2;
+            this.y += Math.sin(angle) * 2;
+
+            if (this.x > canvas.width) this.x = 0;
+            if (this.x < 0) this.x = canvas.width;
+            if (this.y > canvas.height) this.y = 0;
+            if (this.y < 0) this.y = canvas.height;
+        }
+
+        draw() {
+            ctx.beginPath();
+            ctx.fillStyle = `hsla(${this.hue}, 100%, 50%, 0.7)`;
+            ctx.shadowColor = `hsla(${this.hue}, 100%, 50%, 0.3)`;
+            ctx.shadowBlur = 20;
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    function init() {
+        for (let i = 0; i < count; i++) {
+            particles.push(new Particle());
+        }
+    }
+
+    function animate() {
+        ctx.fillStyle = "rgba(10, 10, 10, 0.15)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach((p) => {
+            p.update();
+            p.draw();
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    // Perlin noise implementation
+    function noise(x, y) {
+        const v1 = Math.floor(x);
+        const v2 = Math.floor(y);
+        const f1 = x - v1;
+        const f2 = y - v2;
+        return (Math.sin(v1 * 12.9898 + v2 * 78.233) * 43758.5453) % 1;
+    }
+
+    init();
+    animate();
+
+    // Interactive elements
+    canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        particles.forEach((p) => {
+            const dx = x - p.x;
+            const dy = y - p.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 150) {
+                p.hue += 2;
+                p.radius += 0.05;
+            }
+        });
+    });
+</script>

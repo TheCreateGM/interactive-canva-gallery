@@ -1,0 +1,61 @@
+<script>
+    const canvas = document.createElement("canvas");
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+    canvas.width = 500;
+    canvas.height = 300;
+
+    let particles = [];
+    const numParticles = 100;
+
+    class Particle {
+        constructor(x, y, size, color) {
+            this.x = x;
+            this.y = y;
+            this.size = size;
+            this.color = color;
+            this.speedX = Math.random() * 4 - 2;
+            this.speedY = Math.random() * 4 - 2;
+        }
+
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+
+            // Bounce off walls
+            if (this.x + this.size > canvas.width || this.x - this.size < 0) {
+                this.speedX *= -1;
+            }
+            if (this.y + this.size > canvas.height || this.y - this.size < 0) {
+                this.speedY *= -1;
+            }
+        }
+
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+        }
+    }
+
+    for (let i = 0; i < numParticles; i++) {
+        const size = Math.random() * 10 + 5;
+        const x = Math.random() * (canvas.width - size * 2) + size;
+        const y = Math.random() * (canvas.height - size * 2) + size;
+        const color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        particles.push(new Particle(x, y, size, color));
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((particle) => {
+            particle.update();
+            particle.draw();
+        });
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+</script>
+```

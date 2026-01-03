@@ -1,0 +1,209 @@
+<canvas id="c" width="800" height="600"></canvas>
+<script>
+    (() => {
+        const canvas = document.getElementById("c");
+        const ctx = canvas.getContext("2d");
+        let w = canvas.width,
+            h = canvas.height;
+        let time = 0;
+
+        // Particle system
+        const particles = [];
+        const maxParticles = 300;
+        const colors = ["#ff006e", "#8338ec", "#3a86ff", "#06ffa5", "#ffbe0b"];
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = (Math.random() - 0.5) * 4;
+                this.size = Math.random() * 3 + 1;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.life = 1;
+                this.decay = Math.random() * 0.01 + 0.005;
+                this.angle = Math.random() * Math.PI * 2;
+                this.angleSpeed = (Math.random() - 0.5) * 0.02;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vx *= 0.98;
+                this.vy *= 0.98;
+                this.life -= this.decay;
+                this.angle += this.angleSpeed;
+                this.size *= 0.99;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Mouse interaction
+        let mouse = { x: w / 2, y: h / 2, isDown: false };
+        canvas.addEventListener("mousemove", (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+        canvas.addEventListener("mousedown", () => (mouse.isDown = true));
+        canvas.addEventListener("mouseup", () => (mouse.isDown = false));
+
+        // Background gradient
+        function drawBackground() {
+            const gradient = ctx.createRadialGradient(
+                w / 2,
+                h / 2,
+                0,
+                w / 2,
+                h / 2,
+                Math.max(w, h),
+            );
+            gradient.addColorStop(0, "#0a0a0a");
+            gradient.addColorStop(1, "#1a1a2e");
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, w, h);
+        }
+
+        // Orbital rings
+        function drawRings() {
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+            ctx.lineWidth = 1;
+
+            for (let i = 0; i < 5; i++) {
+                const radius = 50 + i * 40;
+                const x = w / 2 + Math.cos(time * 0.001 + i) * 100;
+                const y = h / 2 + Math.sin(time * 0.001 + i) * 100;
+
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Orbital particles
+                for (let j = 0; j < 8; j++) {
+                    const angle =
+                        (time * 0.002 + (j * Math.PI) / 4) % (Math.PI * 2);
+                    const px = x + Math.cos(angle) * radius;
+                    const py = y + Math.sin(angle) * radius;
+
+                    ctx.fillStyle = colors[i % colors.length];
+                    ctx.globalAlpha = 0.6;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+            }
+        }
+
+        // Wave effect
+        function drawWaves() {
+            ctx.strokeStyle = "rgba(131, 56, 236, 0.3)";
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                for (let x = 0; x < w; x += 5) {
+                    const y =
+                        h / 2 +
+                        Math.sin((x + time * 0.5) * 0.01 + i) *
+                            50 *
+                            Math.sin(time * 0.001);
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+        }
+
+        // Main animation loop
+        function animate() {
+            time++;
+
+            // Clear with fade effect
+            ctx.fillStyle = "rgba(10, 10, 10, 0.1)";
+            ctx.fillRect(0, 0, w, h);
+
+            drawBackground();
+            drawRings();
+            drawWaves();
+
+            // Add particles
+            if (mouse.isDown || Math.random() < 0.3) {
+                const x = mouse.isDown
+                    ? mouse.x
+                    : w / 2 + Math.cos(time * 0.01) * 200;
+                const y = mouse.isDown
+                    ? mouse.y
+                    : h / 2 + Math.sin(time * 0.01) * 200;
+
+                for (let i = 0; i < 3; i++) {
+                    if (particles.length < maxParticles) {
+                        particles.push(new Particle(x, y));
+                    }
+                }
+            }
+
+            // Update and draw particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.update();
+                p.draw();
+
+                if (p.life <= 0 || p.size < 0.1) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Connect nearby particles
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < 100) {
+                        ctx.globalAlpha = ((100 - dist) / 100) * 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                        ctx.globalAlpha = 1;
+                    }
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    })();
+</script>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        font-family: Arial, sans-serif;
+    }
+    #c {
+        border: 1px solid #333;
+        cursor: crosshair;
+    }
+</style>

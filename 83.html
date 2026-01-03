@@ -1,0 +1,128 @@
+<!doctype html>
+<html>
+    <head>
+        <title>Interactive Animation</title>
+    </head>
+    <body>
+        <canvas id="canvas"></canvas>
+        <script>
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+
+            // Set canvas size
+            canvas.width = 600;
+            canvas.height = 400;
+
+            // Create circles
+            const circles = [
+                {
+                    id: 1,
+                    radius: 50,
+                    center: { x: 300, y: 200 },
+                    rotation: 0,
+                    speed: 0,
+                    color: "#ff0000",
+                },
+                {
+                    id: 2,
+                    radius: 40,
+                    center: { x: 250, y: 180 },
+                    rotation: 0,
+                    speed: 0,
+                    color: "#00ff00",
+                },
+                {
+                    id: 3,
+                    radius: 60,
+                    center: { x: 350, y: 250 },
+                    rotation: 0,
+                    speed: 0,
+                    color: "#ffff00",
+                },
+                {
+                    id: 4,
+                    radius: 30,
+                    center: { x: 300, y: 320 },
+                    rotation: 0,
+                    speed: 0,
+                    color: "#ff00ff",
+                },
+                {
+                    id: 5,
+                    radius: 70,
+                    center: { x: 200, y: 280 },
+                    rotation: 0,
+                    speed: 0,
+                    color: "#0000ff",
+                },
+            ];
+
+            // Animation function
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Set animation options
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2;
+                ((ctx.lineWidthDash = 5), 5);
+                ctx.lineWidthDot = 2;
+
+                // Animate circles
+                circles.forEach((circle) => {
+                    // Update rotation
+                    circle.rotation += circle.speed;
+                    circle.speed = (circle.speed - 0.02) % 0.02;
+
+                    // Draw rotated circle
+                    ctx.beginPath();
+                    ctx.arc(
+                        circle.center.x,
+                        circle.center.y,
+                        circle.radius,
+                        circle.rotation,
+                        2 * Math.PI - circle.rotation,
+                        2 * Math.PI,
+                    );
+                    ctx.fillStyle = circle.color;
+                    ctx.fill();
+                    ctx.closePath();
+
+                    // Mouse detection
+                    let mouseX = 0,
+                        mouseY = 0,
+                        mouseSpeed = 0;
+                    if (
+                        canvas.addEventListener(
+                            "mousemove",
+                            detectMouseMovement,
+                        )
+                    ) {
+                        mouseX = canvasmousemove;
+                        mouseY = canvas.clientY;
+                        mouseSpeed =
+                            (mouseX - previousX + mouseY - previousY) / 2;
+                        previousX = mouseX;
+                        previousY = mouseY;
+                    }
+
+                    // Update rotation based on mouse movement
+                    if (mouseSpeed > 0.1) {
+                        circle.rotation =
+                            (circle.speed + mouseSpeed * 0.5) * 0.3;
+                    }
+                });
+
+                // Request animation frame
+                requestAnimationFrame(animate);
+            }
+
+            // Mouse detection function
+            function detectMouseMovement() {
+                if (!mouseX || !mouseY) return;
+            }
+
+            canvas.addEventListener("mousemove", detectMouseMovement);
+            animate();
+        </script>
+    </body>
+</html>

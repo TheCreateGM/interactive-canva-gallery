@@ -1,0 +1,53 @@
+<canvas id="myCanvas" width="500" height="300"></canvas>
+<script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const particles = [];
+    const numParticles = 150;
+
+    for (let i = 0; i < numParticles; i++) {
+        particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: Math.random() * 2 + 1,
+            color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+            velocityX: (Math.random() - 0.5) * 2,
+            velocityY: (Math.random() - 0.5) * 2,
+        });
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < particles.length; i++) {
+            const particle = particles[i];
+
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+            ctx.fillStyle = particle.color;
+            ctx.fill();
+            ctx.closePath();
+
+            particle.x += particle.velocityX;
+            particle.y += particle.velocityY;
+
+            if (
+                particle.x + particle.radius > canvas.width ||
+                particle.x - particle.radius < 0
+            ) {
+                particle.velocityX = -particle.velocityX;
+            }
+            if (
+                particle.y + particle.radius > canvas.height ||
+                particle.y - particle.radius < 0
+            ) {
+                particle.velocityY = -particle.velocityY;
+            }
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+</script>

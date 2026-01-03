@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+    <head>
+        <title>Dynamic Spiral Visualization</title>
+    </head>
+    <body>
+        <canvas id="myCanvas"></canvas>
+        <script>
+            const canvas = document.getElementById("myCanvas");
+            const ctx = canvas.getContext("2d");
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            function animate() {
+                // Clear canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw spiral
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+                const radius = 50;
+                let time = 0;
+                const numLines = 100;
+                const angle = time * 10; // angle increases over time
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                for (let i = 0; i < numLines; i++) {
+                    const r = radius * i;
+                    const x = centerX + r * Math.cos(angle);
+                    const y = centerY + r * Math.sin(angle);
+                    ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = `hsl(${(time * 100) % 360}, 100%, 50%)`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        </script>
+    </body>
+</html>
